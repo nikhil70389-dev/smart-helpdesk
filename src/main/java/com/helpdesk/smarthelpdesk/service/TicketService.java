@@ -1,6 +1,8 @@
 package com.helpdesk.smarthelpdesk.service;
 
 import com.helpdesk.smarthelpdesk.entity.Ticket;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -10,18 +12,23 @@ import java.util.Objects;
 @Service
 public class TicketService {
 
+    private static final Logger log = LoggerFactory.getLogger(TicketService.class);
+
     private final List<Ticket> tickets = new ArrayList<>();
     private Long nextTicketId = 1L;
 
     public TicketService(){
-        System.out.println("Ticket Service bean has been created");
+        log.info("Ticket Service bean has been created");
     }
 
     public Ticket createTicket(String ticketTitle, String ticketDescription){
-      Ticket ticket =  new Ticket(nextTicketId, ticketTitle, ticketDescription, "OPEN");
-      nextTicketId++;
-      tickets.add(ticket);
-      return ticket;
+        log.info("Creating a new ticket: {}", ticketTitle);
+
+        Ticket ticket =  new Ticket(nextTicketId, ticketTitle, ticketDescription, "OPEN");
+        nextTicketId++;
+        tickets.add(ticket);
+        return ticket;
+
     }
 
     public List<Ticket> getAllTickets(){
@@ -53,7 +60,7 @@ public class TicketService {
         if(ticket == null) return false;
 
         tickets.remove(ticket);
-
+        log.info("Ticket deleted successfully. ID: {}", ticketId);
         return true;
     }
 }
