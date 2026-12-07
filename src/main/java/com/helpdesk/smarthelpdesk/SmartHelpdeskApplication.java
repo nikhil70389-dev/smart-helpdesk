@@ -2,6 +2,7 @@ package com.helpdesk.smarthelpdesk;
 
 import com.helpdesk.smarthelpdesk.config.AppInfo;
 import com.helpdesk.smarthelpdesk.config.AppProperties;
+import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
 import com.helpdesk.smarthelpdesk.service.NotificationService;
 import com.helpdesk.smarthelpdesk.service.TicketService;

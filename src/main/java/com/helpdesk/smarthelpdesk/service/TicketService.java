@@ -1,5 +1,6 @@
 package com.helpdesk.smarthelpdesk.service;
 
+import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,6 +9,12 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
+//    application has three distinct responsibilities:
+//        - Entity (Ticket): Represents the application's ticket data.
+//        - Request DTO (TicketRequest): Controls which ticket fields the user can submit during ticket creation.
+//        - Response DTO (TicketResponse): Controls which ticket fields the application sends back.
+//    This separation becomes useful during database persistence
 
 @Service
 public class TicketService {
