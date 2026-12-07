@@ -1,5 +1,7 @@
 package com.helpdesk.smarthelpdesk.controller;
 
+import com.helpdesk.smarthelpdesk.dto.TicketRequest;
+import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
 import com.helpdesk.smarthelpdesk.service.TicketService;
 import org.springframework.http.RequestEntity;
@@ -33,11 +35,30 @@ public class TicketController {
     }
 
     @PostMapping("/api/tickets")
-    public Ticket createTicket(@RequestBody Ticket ticket){
+    public TicketResponse createTicket(@RequestBody TicketRequest ticketRequest){
 
-           String ticketTitle = ticket.getTicketTitle();
-           String ticketDescription = ticket.getTicketDescription();
+           String ticketTitle = ticketRequest.getTicketTitle();
+           String ticketDescription = ticketRequest.getTicketDescription();
 
-           return ticketService.createTicket(ticketTitle, ticketDescription);
+           Ticket ticket =  ticketService.createTicket(ticketTitle, ticketDescription);
+           return new TicketResponse(ticket.getTicketId(), ticket.getTicketTitle(), ticket.getTicketDescription(), ticket.getTicketStatus());
+    }
+
+    @PutMapping("/api/tickets/{ticketId}/status")
+    public ResponseEntity<Ticket> updateTicketStatus(@PathVariable("ticketId") Long ticketId, @RequestBody String newStatus){
+        Ticket ticket = ticketService.updateTicketStatus(ticketId, newStatus);
+
+        if(ticket == null) return ResponseEntity.notFound().build();
+
+        return ResponseEntity.ok(ticket);
+    }
+
+    @DeleteMapping("/api/tickets/{ticketId}")
+    public ResponseEntity<Void> deleteTicket(@PathVariable("ticketId") Long ticketId){
+              boolean flag = ticketService.deleteTicket(ticketId);
+
+              if(!flag) return ResponseEntity.notFound().build();
+
+              return ResponseEntity.noContent().build();
     }
 }

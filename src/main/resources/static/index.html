@@ -15,27 +15,36 @@
 <div class = "main-content">
     <div  class="form-container">
 
-    <h1>Create New Ticket</h1>
-    <h3>Submit an issue to the Helpdesk team.</h3>
+       <h1>Create New Ticket</h1>
+       <h3>Submit an issue to the Helpdesk team.</h3>
 
-    <form action = "/api/tickets" method = "post" >
-        <div class="form-group">
-            <label for = "ticketTitle">Ticket Title</label>
-            <input type = "text" name = "ticketTitle" id = "ticketTitle" required placeholder ="Enter a short title">
+       <form action = "/api/tickets" method = "post" >
+            <div class="form-group">
+                 <label for = "ticketTitle">Ticket Title</label>
+                 <input type = "text" name = "ticketTitle" id = "ticketTitle" required placeholder ="Enter a short title">
+            </div>
+
+            <div  class="form-group">
+                  <label for="ticketDescription">Ticket Description:</label>
+                  <textarea
+                       id="ticketDescription"
+                       name="ticketDescription"
+                       placeholder="Describe Your issue in detail..."
+                       required></textarea>
+            </div>
+
+            <button type="submit">Create Ticket</button>
+       </form>
+
+       <p id="message"></p>
+    </div>
+
+    <div class = "ticket-list-container">
+        <h2>All Tickets</h2>
+        <button  type="button" onclick="loadTickets()">Get All Tickets</button>
+        <div id = "ticketList">
+            <p>Loading tickets.....</p>
         </div>
-
-       <div  class="form-group">
-           <label for="ticketDescription">Ticket Description:</label>
-           <textarea
-                   id="ticketDescription"
-                   name="ticketDescription"
-                   placeholder="Describe Your issue in detail..."
-                   required></textarea>
-       </div>
-
-        <button type="submit">Create Ticket</button>
-      </form>
-        <p id="message"></p>
     </div>
 </div>
 
