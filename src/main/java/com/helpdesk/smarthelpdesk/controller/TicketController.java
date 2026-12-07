@@ -4,9 +4,7 @@ import com.helpdesk.smarthelpdesk.entity.Ticket;
 import com.helpdesk.smarthelpdesk.service.TicketService;
 import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -32,5 +30,14 @@ public class TicketController {
         if(ticket == null) return ResponseEntity.notFound().build();
 
         return ResponseEntity.ok(ticket);
+    }
+
+    @PostMapping("/api/tickets")
+    public Ticket createTicket(@RequestBody Ticket ticket){
+
+           String ticketTitle = ticket.getTicketTitle();
+           String ticketDescription = ticket.getTicketDescription();
+
+           return ticketService.createTicket(ticketTitle, ticketDescription);
     }
 }

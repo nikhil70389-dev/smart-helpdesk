@@ -1,0 +1,49 @@
+/* Centers the form container vertically and horizontally on the page */
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    font-family: Arial, sans-serif;
+}
+
+.main-content {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Adds the black border and spacing around the entire form */
+.form-container {
+    border: 2px solid grey;
+    padding: 25px;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 350px;
+    box-sizing: border-box;
+}
+
+/* Stacks labels cleanly above inputs */
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 8px;
+    box-sizing: border-box; /* Keeps padding inside the 100% width */
+}
+
+header {
+    width: 100%;
+    max-width: 350px;
+    box-sizing: border-box;
+    margin: 40px auto 0;
+}
