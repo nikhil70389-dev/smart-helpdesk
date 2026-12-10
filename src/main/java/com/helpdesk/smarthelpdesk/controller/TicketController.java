@@ -4,6 +4,8 @@ import com.helpdesk.smarthelpdesk.dto.TicketRequest;
 import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
 import com.helpdesk.smarthelpdesk.service.TicketService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -56,19 +58,22 @@ public class TicketController {
     }
 
     @PostMapping("/api/tickets")
-    public TicketResponse createTicket(@RequestBody TicketRequest ticketRequest){
+    public ResponseEntity<TicketResponse> createTicket(@RequestBody @Valid TicketRequest ticketRequest){    // here annotation order doesnt matter and multiple annotations can be applied on same parameter. Here the @valid is commanding spring to first check the validation rules for the request fields and if they are correct then only let the controller execute otherwise throw exception
+
+        // @RequestBody is tells spring to convert the incoming json into TicketRequest object
 
            String ticketTitle = ticketRequest.getTicketTitle();
            String ticketDescription = ticketRequest.getTicketDescription();
 
            Ticket ticket =  ticketService.createTicket(ticketTitle, ticketDescription);
 
-           return new TicketResponse(
-                   ticket.getTicketId(),
-                   ticket.getTicketTitle(),
-                   ticket.getTicketDescription(),
-                   ticket.getTicketStatus()
-           );
+          return  ResponseEntity.status(HttpStatus.CREATED)
+                  .body( new TicketResponse(
+                          ticket.getTicketId(),
+                          ticket.getTicketTitle(),
+                          ticket.getTicketDescription(),
+                          ticket.getTicketStatus()
+           ));
     }
 
     @PutMapping("/api/tickets/{ticketId}/status")
@@ -94,6 +99,6 @@ public class TicketController {
 
               if(!flag) return ResponseEntity.notFound().build();
 
-              return ResponseEntity.noContent().build();
+              return ResponseEntity.noContent().build(); // here status code 204 no content is used which is telling system that do not send any data in response body
     }
 }
