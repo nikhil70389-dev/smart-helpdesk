@@ -81,4 +81,11 @@ public class TicketService {
 
           return ticketRepository.findByTicketStatus(status);
     }
+
+    @Transactional(readOnly = true)
+    public List<Ticket> searchTicketsByTitleHint(String titleHint) {
+        if (titleHint == null || titleHint.isBlank()) return List.of();
+
+        return ticketRepository.searchTicketsByTitleHint(titleHint);
+    }
 }

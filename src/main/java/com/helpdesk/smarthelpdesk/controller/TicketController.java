@@ -25,19 +25,9 @@ public class TicketController {
     @GetMapping("/api/tickets")
     public List<TicketResponse>  getAllTickets(){
 
-        List<Ticket> tickets = ticketService.getAllTickets();
+        List<Ticket> ticketList = ticketService.getAllTickets();
 
-        List<TicketResponse> ticketResponseList = new ArrayList<>();
-        for(Ticket ticket : tickets){
-            TicketResponse ticketResponse = new TicketResponse(
-                    ticket.getTicketId(),
-                    ticket.getTicketTitle(),
-                    ticket.getTicketDescription(),
-                    ticket.getTicketStatus()
-            );
-            ticketResponseList.add(ticketResponse);
-        }
-        return ticketResponseList;
+        return ticketEntityToTicketResponseConverter(ticketList);
     }
 
     @GetMapping("/api/tickets/{ticketId}")
@@ -108,17 +98,31 @@ public class TicketController {
 
        List<Ticket> ticketList =  ticketService.findTicketsByStatus(ticketStatus);
 
-       List<TicketResponse> ticketResponseList = new ArrayList<>();
+       List<TicketResponse> ticketResponseList = ticketEntityToTicketResponseConverter(ticketList);
 
-       for(Ticket ticket : ticketList){
-           TicketResponse ticketResponse =  new TicketResponse(
-                   ticket.getTicketId(),
-                   ticket.getTicketTitle(),
-                   ticket.getTicketDescription(),
-                   ticket.getTicketStatus()
-           );
-           ticketResponseList.add(ticketResponse);
-       }
        return ResponseEntity.ok(ticketResponseList);
+    }
+
+    @GetMapping("/api/tickets/search")
+    public ResponseEntity<List<TicketResponse>> searchTicketByTitleHintController(@RequestParam("keyword") String ticketHint){
+        List<Ticket> ticketList = ticketService.searchTicketsByTitleHint(ticketHint);
+
+        List<TicketResponse> ticketResponseList = ticketEntityToTicketResponseConverter(ticketList);
+        return ResponseEntity.ok(ticketResponseList);
+    }
+
+    private List<TicketResponse> ticketEntityToTicketResponseConverter(List<Ticket> ticketList){
+        List<TicketResponse> ticketResponseList = new ArrayList<>();
+
+        for(Ticket ticket : ticketList){
+            TicketResponse ticketResponse =  new TicketResponse(
+                    ticket.getTicketId(),
+                    ticket.getTicketTitle(),
+                    ticket.getTicketDescription(),
+                    ticket.getTicketStatus()
+            );
+            ticketResponseList.add(ticketResponse);
+        }
+        return ticketResponseList;
     }
 }
