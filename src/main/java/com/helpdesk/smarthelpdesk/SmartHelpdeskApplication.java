@@ -4,6 +4,7 @@ import com.helpdesk.smarthelpdesk.config.AppInfo;
 import com.helpdesk.smarthelpdesk.config.AppProperties;
 import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
+import com.helpdesk.smarthelpdesk.enums.TicketStatus;
 import com.helpdesk.smarthelpdesk.service.NotificationService;
 import com.helpdesk.smarthelpdesk.service.TicketService;
 import org.springframework.boot.CommandLineRunner;
@@ -43,7 +44,7 @@ public class SmartHelpdeskApplication {
                System.out.println("Ticket not found");
            }
 
-           ticketService.updateTicketStatus(foundTicket.getTicketId(), "In Progress");
+           ticketService.updateTicketStatus(foundTicket.getTicketId(), TicketStatus.IN_PROGRESS);
 
 
            Ticket foundTicket1 = ticketService.getTicketById(1L);

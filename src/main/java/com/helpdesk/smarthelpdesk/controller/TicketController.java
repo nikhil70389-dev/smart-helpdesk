@@ -3,6 +3,7 @@ package com.helpdesk.smarthelpdesk.controller;
 import com.helpdesk.smarthelpdesk.dto.TicketRequest;
 import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
+import com.helpdesk.smarthelpdesk.enums.TicketStatus;
 import com.helpdesk.smarthelpdesk.service.TicketService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -77,7 +78,7 @@ public class TicketController {
     }
 
     @PutMapping("/api/tickets/{ticketId}/status")
-    public ResponseEntity<TicketResponse> updateTicketStatus(@PathVariable("ticketId") Long ticketId, @RequestBody String newStatus){
+    public ResponseEntity<TicketResponse> updateTicketStatus(@PathVariable("ticketId") Long ticketId, @RequestBody TicketStatus newStatus){
         Ticket ticket = ticketService.updateTicketStatus(ticketId, newStatus);
 
         if(ticket == null) return ResponseEntity.notFound().build();
@@ -100,5 +101,24 @@ public class TicketController {
               if(!flag) return ResponseEntity.notFound().build();
 
               return ResponseEntity.noContent().build(); // here status code 204 no content is used which is telling system that do not send any data in response body
+    }
+
+    @GetMapping("/api/tickets/status/{ticketStatus}")
+    public ResponseEntity<List<TicketResponse>> findTicketByStatus(@PathVariable("ticketStatus") TicketStatus ticketStatus) {
+
+       List<Ticket> ticketList =  ticketService.findTicketsByStatus(ticketStatus);
+
+       List<TicketResponse> ticketResponseList = new ArrayList<>();
+
+       for(Ticket ticket : ticketList){
+           TicketResponse ticketResponse =  new TicketResponse(
+                   ticket.getTicketId(),
+                   ticket.getTicketTitle(),
+                   ticket.getTicketDescription(),
+                   ticket.getTicketStatus()
+           );
+           ticketResponseList.add(ticketResponse);
+       }
+       return ResponseEntity.ok(ticketResponseList);
     }
 }
