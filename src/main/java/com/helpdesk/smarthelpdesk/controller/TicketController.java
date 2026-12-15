@@ -86,9 +86,9 @@ public class TicketController {
 
     @DeleteMapping("/api/tickets/{ticketId}")
     public ResponseEntity<Void> deleteTicket(@PathVariable("ticketId") Long ticketId){
-              boolean flag = ticketService.deleteTicket(ticketId);
+              boolean isDeleted = ticketService.deleteTicket(ticketId);
 
-              if(!flag) return ResponseEntity.notFound().build();
+              if(!isDeleted) return ResponseEntity.notFound().build();
 
               return ResponseEntity.noContent().build(); // here status code 204 no content is used which is telling system that do not send any data in response body
     }

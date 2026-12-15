@@ -19,6 +19,25 @@
         @Column(name = "ticket_status")
         private TicketStatus ticketStatus;
 
+        @ManyToOne(optional = true)    // explicitly telling application that this relation can have null value too
+        @JoinColumn(
+                name = "user_id",
+                nullable = true,
+                foreignKey = @ForeignKey(
+                        foreignKeyDefinition =
+                                "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL"
+                )
+        )
+        private User user;
+
+        public User getUser() {
+            return user;
+        }
+
+        public void setUser(User user) {
+            this.user = user;
+        }
+
         public Ticket() {
         }
 
