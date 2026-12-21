@@ -33,7 +33,7 @@ public class TicketController {
     @GetMapping("/api/tickets/{ticketId}")
     public ResponseEntity<TicketResponse> getTicketById(@PathVariable("ticketId") Long ticketId){
 
-        Ticket ticket = ticketService.getTicketById(ticketId);
+        Ticket ticket = ticketService.getTicket(ticketId);
         if(ticket == null) return ResponseEntity.notFound().build();
 
         TicketResponse ticketResponse = new TicketResponse(

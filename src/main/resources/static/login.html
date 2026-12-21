@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Helpdesk - Login</title>
+</head>
+<body>
+
+       <h1>Smart Helpdesk</h1>
+       <h2>Login</h2>
+
+       <div class = "form-container">
+           <form id = "loginForm" method = "POST" action = "/api/users/login">
+
+               <label for = "email">Email: </label>
+               <input type = "email" name = "email" id = "email" placeholder="abc@gmail.com" required>
+               <br><br>
+               <label for = "password">Password: </label>
+               <input type = "password" id = "password" name = "password" required>
+               <br><br>
+               <button type = "submit">Login</button>
+
+           </form>
+           <p id = "message"></p>
+       </div>
+    <script src="/js/login.js"></script>
+</body>
+</html>

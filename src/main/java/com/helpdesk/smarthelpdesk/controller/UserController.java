@@ -9,7 +9,18 @@ import com.helpdesk.smarthelpdesk.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +29,18 @@ import java.util.List;
 public class UserController {
 
    private final UserService userService;
+   private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AuthenticationManager authenticationManager, SecurityContextRepository securityContextRepository) {
         this.userService = userService;
+        this.authenticationManager = authenticationManager;
+        this.securityContextRepository = securityContextRepository;
+    }
+
+    @GetMapping("/api/csrf")
+    public CsrfToken getCsrfToken(CsrfToken csrfToken) {
+        return csrfToken;
     }
 
     @PostMapping("/api/users/register")
@@ -77,12 +97,28 @@ public class UserController {
     }
 
     @PostMapping("/api/users/login")
-    public ResponseEntity<Void> verifyUserCredentials(@RequestBody @Valid LogInRequest logInRequest){
+    public ResponseEntity<Void> userLogIn(@RequestBody @Valid LogInRequest logInRequest,
+                                                              HttpServletRequest request,
+                                                              HttpServletResponse response){
         String email = logInRequest.getEmail();
         String password = logInRequest.getPassword();
-        boolean isUserVerified = userService.verifyUser(email, password);
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, password)
+            );
+            SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
 
-        if(!isUserVerified) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            securityContext.setAuthentication(authentication);
+
+            SecurityContextHolder.setContext(securityContext);
+
+            securityContextRepository.saveContext(
+                    securityContext, request, response
+            );
+        }
+        catch (AuthenticationException exception){
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
         return ResponseEntity.ok().build();
     }

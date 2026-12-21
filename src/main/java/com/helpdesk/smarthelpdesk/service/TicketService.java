@@ -1,14 +1,19 @@
 package com.helpdesk.smarthelpdesk.service;
 
 import com.helpdesk.smarthelpdesk.entity.Ticket;
+import com.helpdesk.smarthelpdesk.entity.User;
 import com.helpdesk.smarthelpdesk.enums.TicketStatus;
+import com.helpdesk.smarthelpdesk.enums.UserRole;
 import com.helpdesk.smarthelpdesk.repository.TicketRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 //    application has three distinct responsibilities:
 //        - Entity (Ticket): Represents the application's ticket data.
@@ -22,10 +27,13 @@ public class TicketService {
     private static final Logger log = LoggerFactory.getLogger(TicketService.class);
 
     private final TicketRepository ticketRepository;
+    private final UserService userService;
 
-    public TicketService(TicketRepository ticketRepository){
+
+    public TicketService(TicketRepository ticketRepository, UserService userService){
         this.ticketRepository = ticketRepository;
         log.info("Ticket Service bean has been created");
+        this.userService = userService;
     }
 
     @Transactional
@@ -33,12 +41,18 @@ public class TicketService {
         log.info("Creating a new ticket: {}", ticketTitle);
 
         Ticket ticket =  new Ticket(ticketTitle, ticketDescription, TicketStatus.OPEN);
+        User user = retrieveCurrentUserFromAuthentication();
+        if(user == null) return null;
+        ticket.setUser(user);
         return ticketRepository.save(ticket);  // save returns the persisted entity
     }
 
     @Transactional(readOnly = true)
     public List<Ticket> getAllTickets() {
-        return ticketRepository.findAll();
+        User user = retrieveCurrentUserFromAuthentication();
+        if(user == null) return List.of();
+        if(user.getRole() == UserRole.ADMIN) return ticketRepository.findAll();
+        return ticketRepository.searchTicketsByUser(user);
     }
 
     @Transactional(readOnly = true)
@@ -87,5 +101,30 @@ public class TicketService {
         if (titleHint == null || titleHint.isBlank()) return List.of();
 
         return ticketRepository.searchTicketsByTitleHint(titleHint);
+    }
+
+    @Transactional(readOnly = true)
+    public Ticket getTicket(Long ticketId){
+        // retrieve the ticket using given ticket id
+        Ticket ticket = getTicketById(ticketId);  // return null if ticketId is faulty or ticket doesn't exist
+        if(ticket == null) return null;
+        // retrieve current user details using logged in details
+        User user = retrieveCurrentUserFromAuthentication();
+        if(user == null) return null;
+
+        // checking if request is from admin
+        if(user.getRole() == UserRole.ADMIN) return ticket;
+        // compare both and return specific response
+        if(ticket.getUser() == null) return null;
+        if(Objects.equals(ticket.getUser().getUserId(), user.getUserId())) return ticket;
+        return null;
+    }
+
+    private User retrieveCurrentUserFromAuthentication(){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if(authentication == null) return null;
+        String email = authentication.getName();
+        if(email == null) return null;
+        return userService.findUserByEmail(email);
     }
 }
