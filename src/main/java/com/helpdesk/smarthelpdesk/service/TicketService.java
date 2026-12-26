@@ -7,8 +7,13 @@ import com.helpdesk.smarthelpdesk.enums.UserRole;
 import com.helpdesk.smarthelpdesk.repository.TicketRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,7 +73,10 @@ public class TicketService {
         if(newStatus == null) return null;
 
         Ticket ticket = getTicketById(ticketId);
-          if(ticket != null){
+        User user = retrieveCurrentUserFromAuthentication();
+          if(user == null) return null;
+
+          if(ticket != null && user.getRole() == UserRole.ADMIN){
               ticket.setTicketStatus(newStatus);
               ticketRepository.save(ticket);
               return ticket;
@@ -79,12 +87,14 @@ public class TicketService {
     @Transactional
     public boolean deleteTicket(Long ticketId){
         if(ticketId == null) return false;
+        User user = retrieveCurrentUserFromAuthentication();
+        if(user == null) return false;
 
-        if(ticketRepository.existsById(ticketId))  {
-            ticketRepository.deleteById(ticketId);
-            log.info("Ticket deleted successfully. ID: {}", ticketId);
-            return true;
-        }
+        if (user.getRole() == UserRole.ADMIN && ticketRepository.existsById(ticketId)) {
+                ticketRepository.deleteById(ticketId);
+                log.info("Ticket deleted successfully. ID: {}", ticketId);
+                return true;
+            }
 
         return false;
     }
@@ -118,6 +128,30 @@ public class TicketService {
         if(ticket.getUser() == null) return null;
         if(Objects.equals(ticket.getUser().getUserId(), user.getUserId())) return ticket;
         return null;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Ticket> getAllPageTickets(int page, int size){
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("ticketId").descending()
+        );
+
+        return  ticketRepository.findAll(pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Ticket> getUserPageTickets(int page, int size){
+        User user = retrieveCurrentUserFromAuthentication();
+        if(user == null) throw new UsernameNotFoundException("Something went wrong! please try again!!!");
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("ticketId").descending()
+        );
+        return  ticketRepository.searchTicketsByUser(user, pageable);
     }
 
     private User retrieveCurrentUserFromAuthentication(){

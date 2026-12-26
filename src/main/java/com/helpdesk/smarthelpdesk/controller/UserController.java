@@ -6,6 +6,7 @@ import com.helpdesk.smarthelpdesk.dto.UserResponse;
 import com.helpdesk.smarthelpdesk.dto.UserUpdateRequest;
 import com.helpdesk.smarthelpdesk.entity.User;
 import com.helpdesk.smarthelpdesk.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -123,11 +124,36 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/api/users/logout")
+    public ResponseEntity<Void> logoutController(HttpServletRequest request){
+         HttpSession session = request.getSession(false);
+         if(session != null) session.invalidate();
+         SecurityContextHolder.clearContext();
+         return ResponseEntity.ok().build();
+    }
+
     private UserResponse userEntityToUserResponseConverter(User user){
                       return  new UserResponse(
                                                  user.getUserId(),
                                                  user.getUserName(),
-                                                 user.getEmail()
+                                                 user.getEmail(),
+                                                 user.getRole()
                                         );
+    }
+
+    @GetMapping("/api/users/me")
+    public ResponseEntity<UserResponse> userProfile(){
+       User user = retrieveCurrentUserFromAuthentication();
+       if(user == null) return ResponseEntity.notFound().build();
+       UserResponse userResponse =  userEntityToUserResponseConverter(user);
+       return ResponseEntity.ok(userResponse);
+    }
+
+    private User retrieveCurrentUserFromAuthentication(){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if(authentication == null) return null;
+        String email = authentication.getName();
+        if(email == null) return null;
+        return userService.findUserByEmail(email);
     }
 }

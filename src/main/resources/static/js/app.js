@@ -1,162 +1,347 @@
 console.log("JS file loaded successfully!");
 
 const form = document.querySelector("form");
+const ticketList = document.getElementById("ticketList");
+const logOutBtn = document.getElementById("logOutBtn");
 
-form.addEventListener("submit", function(event) {
-    event.preventDefault()
-    const ticketTitle = document.querySelector("#ticketTitle").value;
-    const ticketDescription = document.querySelector("#ticketDescription").value;
-    const message = document.querySelector("#message");
-    console.log(ticketTitle);
-    console.log(ticketDescription);
+const previousPageBtn = document.getElementById("previousPageBtn");
+const nextPageBtn = document.getElementById("nextPageBtn");
+const pageInfo = document.getElementById("pageInfo");
+const ticketCount = document.getElementById("ticketCount");
 
-    //  so far our form is sending the form data but our controller is expecting a json file for ticket creation so
-    //  first we have convert the form data into JSON formatted string then sent to request body and then connect our frontend to backend api by fetch()
-    fetch("/api/tickets", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            ticketTitle: ticketTitle,
-            ticketDescription: ticketDescription
-        })
-    })
+let currentUserRole = null;
 
-        .then(response=>{             // dealing with response after operation of request. when Spring Boot responds JavaScript receives a Response object
-            if(!response.ok) throw new Error("Failed to create ticket"); // here response.ok tells us about the successful request execution. resonse.ok is false if ticket creation by spring application down, server side issue, requested api endpoint didn't exist or server reject submitted data
+// PAGINATION VARIABLES
+
+let currentPage = 0;
+const pageSize = 10;
+
+
+// CREATE TICKET
+
+if (form) {
+    form.addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const ticketTitle = document.querySelector("#ticketTitle").value;
+        const ticketDescription = document.querySelector("#ticketDescription").value;
+
+        fetch("/api/csrf")
+            .then(response => response.json())
+            .then(csrf => {
+                return fetch("/api/tickets", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        [csrf.headerName]: csrf.token
+                    },
+                    body: JSON.stringify({
+                        ticketTitle: ticketTitle,
+                        ticketDescription: ticketDescription
+                    })
+                });
+            })
+            .then(response => {
+                if (response.ok) {
+                    document.getElementById("message").textContent =
+                        "Ticket created successfully!";
+
+                    form.reset();
+                    window.location.href = "/";
+                } else {
+                    throw new Error("Failed to create ticket.");
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                document.getElementById("message").textContent =
+                    "Something went wrong. Please try again later.";
+            });
+    });
+}
+
+
+// LOAD CURRENT USER DETAILS
+
+function loadCurrentUser() {
+    const loggedInUserIdDiv =
+        document.getElementById("loggedInUserIdContainer");
+
+    const loggedInUserNameDiv =
+        document.getElementById("loggedInUserNameContainer");
+
+    const loggedInUserRoleDiv =
+        document.getElementById("loggedInUserRoleContainer");
+
+    return fetch("/api/users/me")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to load user details.");
+            }
+
             return response.json();
-          })
-        .then(ticket => {
-            message.style.color = "green";
-            message.textContent = "Ticket created successfully! Ticket ID: " + ticket.ticketId;
-            form.reset();  // reset the form filled after giving the response
-            loadTickets();
         })
-        .catch(error => {
-            // check error in above cases including network issues
-            message.style.color = "red";
-        message.textContent = "Something went wrong.Please try again.";
-        console.error(error);
-    })
-});
+        .then(user => {
+            console.log("User details retrieved successfully");
+
+            const userId = document.createElement("p");
+            userId.className = "userId";
+
+            const userName = document.createElement("p");
+            userName.className = "userName";
+
+            const userRole = document.createElement("p");
+            userRole.className = "userRole";
+
+            userId.textContent = "ID: " + user.userId;
+            userName.textContent = user.userName;
+            userRole.textContent = user.role;
+
+            loggedInUserIdDiv.appendChild(userId);
+            loggedInUserNameDiv.appendChild(userName);
+            loggedInUserRoleDiv.appendChild(userRole);
+
+            currentUserRole = user.role;
+        });
+}
 
 
-function loadTickets(){
-    const ticketList = document.querySelector("#ticketList");
+// LOAD TICKETS WITH PAGINATION
 
-    fetch("/api/tickets")   // for get request you dont need to type method as by default fetch sends Get requests, for post you have make specific request
-        .then(response =>{
-            if(!response.ok) throw new Error("Failed to load tickets.");
+function loadTickets(page = currentPage) {
+
+    fetch("/api/tickets?page=" + page + "&size=" + pageSize)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to load tickets.");
+            }
 
             return response.json();
         })
-        .then(tickets => {
-            console.log(tickets);
-            ticketList.innerHTML = ""; // clearing the previous ticket list
-            if(tickets.length === 0){
-                ticketList.textContent = "No ticket available";
+        .then(pageData => {
+
+            // Handle deletion of the last ticket on the current page.
+            // If that page no longer exists, move to the previous page.
+            if (pageData.content.length === 0 &&
+                pageData.totalPages > 0 &&
+                page >= pageData.totalPages) {
+
+                currentPage = pageData.totalPages - 1;
+                loadTickets(currentPage);
                 return;
             }
 
-            tickets.forEach(ticket =>{
-                const ticketElement = document.createElement("div");
-                ticketElement.className = "ticket-card";
+            currentPage = pageData.number;
+
+            ticketList.innerHTML = "";
+
+            const tickets = pageData.content;
+
+            tickets.forEach(ticket => {
+
+                const ticketCard = document.createElement("div");
+                ticketCard.className = "ticket-card";
+
                 const ticketHeader = document.createElement("div");
                 ticketHeader.className = "ticket-header";
-                const ticketDescription = document.createElement("div");
+
+                const ticketTitle = document.createElement("h3");
+                ticketTitle.textContent = ticket.ticketTitle;
+
+                const ticketDescription = document.createElement("p");
                 ticketDescription.className = "ticket-description";
-                const ticketStatus = document.createElement("div");
-                ticketStatus.className = "ticket-status " + ticket.ticketStatus.toLowerCase().replace(" ", "-");
-                const ticketDeleteBtn = document.createElement("button");
-                ticketDeleteBtn.textContent = "Delete";
-                ticketDeleteBtn.type = "button";
-                ticketDeleteBtn.className = "delete-ticket";
-
-
-                const statusDropdown = document.createElement("select");
-                const possibleTicketStatus = ["OPEN", "In Progress", "CLOSED"];
-
-                possibleTicketStatus.forEach( status=> {
-                    const option = document.createElement("option");
-
-                    option.value = status;
-                    option.textContent = status;
-                    if (status === ticket.ticketStatus) {
-                        option.selected = ticket.ticketStatus;
-                    }
-                    statusDropdown.appendChild(option);
-                })
-
-                statusDropdown.addEventListener("change",
-                       function changeStatus(){
-                               fetch(`/api/tickets/${ticket.ticketId}/status`,      // Produces: /api/tickets/105/status
-                                     {
-                                              method: "PUT",
-                                              headers: {
-                                                        "Content-Type": "text/plain"
-                                                       },
-                                              body : statusDropdown.value
-                                         })
-                               .then(Response => {
-                                   if(!Response.ok) throw new Error("Failed to update status");
-
-                                   return Response.json();
-                               })
-                               .then(ticket => {
-                                   ticketStatus.className = "ticket-status " + ticket.ticketStatus.toLowerCase().replace(" ", "-");
-                                   ticketStatus.textContent = ticket.ticketStatus;
-                               })
-                               .catch(error => {
-                                   ticketMessage.textContent = "Something went wrong. Please try again later";
-                                   console.error(error);
-                               })
-                       }
-                )
-
-                ticketDeleteBtn.addEventListener("click", () => deleteTicket(ticket));   // adding deletion option to tickets
-
-                // ticketElement.textContent =
-                //     ticket.ticketId + " - " +
-                //     ticket.ticketTitle + " - " +
-                //     ticket.ticketStatus;
-
-                ticketHeader.textContent = ticket.ticketId + " - " + ticket.ticketTitle;
                 ticketDescription.textContent = ticket.ticketDescription;
+
+                const ticketStatus = document.createElement("span");
+                ticketStatus.className =
+                    "ticket-status " +
+                    ticket.ticketStatus.toLowerCase().replaceAll("_", "-");
+
                 ticketStatus.textContent = ticket.ticketStatus;
 
+                const ticketActions = document.createElement("div");
+                ticketActions.className = "ticket-actions";
 
-                ticketElement.appendChild(ticketHeader);
-                ticketElement.appendChild(ticketDescription);
-                ticketElement.appendChild(ticketStatus);
-                ticketElement.appendChild(statusDropdown);
-                ticketElement.appendChild(ticketDeleteBtn);
+                ticketHeader.appendChild(ticketTitle);
+                ticketHeader.appendChild(ticketStatus);
 
-                ticketList.appendChild(ticketElement);
-            })
-        })
-        .catch(error =>{
-            console.error(error);
-            ticketList.textContent = "Unable to load ticket";
-        })
-}
+                ticketCard.appendChild(ticketHeader);
+                ticketCard.appendChild(ticketDescription);
 
-function deleteTicket(ticket){
-    fetch(`/api/tickets/${ticket.ticketId}`,
-        {
-            method: "DELETE",
-        })
-        .then(Response => {
-            if(Response.ok){
-                console.log("Ticket Deleted");
-                loadTickets();
+                // Only ADMIN gets status update and delete controls.
+                if (currentUserRole === "ADMIN") {
+
+                    const statusDropdown = document.createElement("select");
+
+                    const statuses = ["OPEN", "IN_PROGRESS", "CLOSED"];
+
+                    statuses.forEach(status => {
+                        const option = document.createElement("option");
+                        option.value = status;
+                        option.textContent = status;
+                        option.selected = (status === ticket.ticketStatus);
+
+                        statusDropdown.appendChild(option);
+                    });
+
+                    statusDropdown.addEventListener("change", function() {
+                        updateTicketStatus(ticket.ticketId, statusDropdown.value);
+                    });
+
+                    const ticketDeleteBtn = document.createElement("button");
+                    ticketDeleteBtn.type = "button";
+                    ticketDeleteBtn.textContent = "Delete";
+                    ticketDeleteBtn.className = "delete-ticket";
+
+                    ticketDeleteBtn.addEventListener("click", function() {
+                        deleteTicket(ticket);
+                    });
+
+                    ticketActions.appendChild(statusDropdown);
+                    ticketActions.appendChild(ticketDeleteBtn);
+                }
+
+                ticketCard.appendChild(ticketActions);
+                ticketList.appendChild(ticketCard);
+            });
+
+            // UPDATE PAGINATION INFORMATION
+
+            pageInfo.textContent =
+                "Page " + (pageData.number + 1) +
+                " of " + Math.max(pageData.totalPages, 1);
+
+            ticketCount.textContent =
+                "Total tickets: " + pageData.totalElements;
+
+            previousPageBtn.disabled = pageData.first;
+            nextPageBtn.disabled = pageData.last || pageData.totalPages === 0;
+
+            if (tickets.length === 0) {
+                ticketList.textContent = "No tickets found.";
             }
-            else if (Response.status === 404) {
-                console.warn('Item not found.');
-            }
-            else throw new Error(`Request failed with status: ${Response.status}`);
         })
         .catch(error => {
             console.error(error);
-        })
+            ticketList.textContent = "Unable to load tickets.";
+        });
 }
+
+
+// PREVIOUS AND NEXT PAGE
+
+if (previousPageBtn) {
+    previousPageBtn.addEventListener("click", function() {
+        if (currentPage > 0) {
+            loadTickets(currentPage - 1);
+        }
+    });
+}
+
+if (nextPageBtn) {
+    nextPageBtn.addEventListener("click", function() {
+        loadTickets(currentPage + 1);
+    });
+}
+
+
+// UPDATE TICKET STATUS
+
+function updateTicketStatus(ticketId, newStatus) {
+    fetch("/api/csrf")
+        .then(response => response.json())
+        .then(csrf => {
+            return fetch("/api/tickets/" + ticketId + "/status", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    [csrf.headerName]: csrf.token
+                },
+                body: JSON.stringify(newStatus)
+            });
+        })
+        .then(response => {
+            if (response.ok) {
+                loadTickets();
+            } else {
+                throw new Error("Failed to update ticket status.");
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert("Unable to update ticket status.");
+        });
+}
+
+
+// DELETE TICKET
+
+function deleteTicket(ticket) {
+    fetch("/api/csrf")
+        .then(response => response.json())
+        .then(csrf => {
+            return fetch("/api/tickets/" + ticket.ticketId, {
+                method: "DELETE",
+                headers: {
+                    [csrf.headerName]: csrf.token
+                }
+            });
+        })
+        .then(response => {
+            if (response.ok) {
+                loadTickets();
+            } else {
+                throw new Error("Failed to delete ticket.");
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert("Unable to delete ticket.");
+        });
+}
+
+
+// LOGOUT
+
+if (logOutBtn) {
+    logOutBtn.addEventListener("click", function() {
+        fetch("/api/csrf")
+            .then(response => response.json())
+            .then(csrf => {
+                return fetch("/api/users/logout", {
+                    method: "POST",
+                    headers: {
+                        [csrf.headerName]: csrf.token
+                    }
+                });
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.href = "/login.html";
+                } else {
+                    throw new Error("Logout failed.");
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                alert("Unable to log out. Please try again.");
+            });
+    });
+}
+
+
+// INITIALIZE DASHBOARD
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    if (ticketList) {
+        loadCurrentUser()
+            .then(() => {
+                loadTickets();
+            })
+            .catch(error => {
+                console.error(error);
+                ticketList.textContent = "Unable to load user details.";
+            });
+    }
+});

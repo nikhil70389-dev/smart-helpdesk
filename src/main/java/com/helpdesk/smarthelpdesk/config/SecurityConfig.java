@@ -39,16 +39,24 @@ public class SecurityConfig {
                                 "/",
                                 "/index.html",
                                 "/login.html",
+                                "/register.html",
+                                "/createTicket.html",
                                 "/css/**",
                                 "/js/**",
                                 "/api/csrf",
                                 "/api/users/register",
-                                "/api/users/login").permitAll()
+                                "/api/users/login",
+                                "/api/users/logout").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/tickets/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/tickets/status/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/tickets/search").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/tickets/*/status").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/tickets").hasAnyRole("ADMIN", "CUSTOMER")
                         .requestMatchers(HttpMethod.GET, "/api/tickets/*").hasAnyRole("ADMIN","CUSTOMER")  // whether the current customer is owener of that resource or not will be checked by service layer
-                        .requestMatchers(HttpMethod.PUT, "/api/tickets/*/status").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/users/me").hasAnyRole("ADMIN", "CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/tickets").hasAnyRole("ADMIN", "CUSTOMER")
+
+
 
 
 

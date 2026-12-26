@@ -31,6 +31,7 @@ form.addEventListener("submit", function(event){
                         console.log("User successfully logged in");
                         message.style.color = "green";
                         message.textContent = "User logged in successfully!";
+                        window.location.href = "/";
                     }
                     else if (Response.status === 401) {
                         console.warn('Login failed!! user is unauthorised');
@@ -44,5 +45,10 @@ form.addEventListener("submit", function(event){
                     message.textContent = "Something went wrong.Please try again.";
                     console.error(error);
                 })
-        });
+         })
+         .catch(error=>{
+             message.style.color = "red";
+             message.textContent = "Unable to connect. Please try again.";
+            console.error(error);
+         });
 });

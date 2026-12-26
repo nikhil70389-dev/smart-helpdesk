@@ -1,5 +1,6 @@
 package com.helpdesk.smarthelpdesk.exception;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,6 +15,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<String> validationError(MethodArgumentNotValidException methodArgumentNotValidException){
         return ResponseEntity.badRequest().body("Validation failed");
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> emailRegisteredError(IllegalArgumentException illegalArgumentException){
+        return ResponseEntity.status(HttpStatus.CONFLICT).body("Email already registered");
     }
 
 }

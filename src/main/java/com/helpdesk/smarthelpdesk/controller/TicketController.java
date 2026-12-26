@@ -3,11 +3,18 @@ package com.helpdesk.smarthelpdesk.controller;
 import com.helpdesk.smarthelpdesk.dto.TicketRequest;
 import com.helpdesk.smarthelpdesk.dto.TicketResponse;
 import com.helpdesk.smarthelpdesk.entity.Ticket;
+import com.helpdesk.smarthelpdesk.entity.User;
 import com.helpdesk.smarthelpdesk.enums.TicketStatus;
+import com.helpdesk.smarthelpdesk.enums.UserRole;
 import com.helpdesk.smarthelpdesk.service.TicketService;
+import com.helpdesk.smarthelpdesk.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -17,17 +24,35 @@ import java.util.List;
 public class TicketController {
 
     private final TicketService ticketService;
+    private final UserService userService;
 
-    public TicketController(TicketService ticketService){
+    public TicketController(TicketService ticketService, UserService userService){
         this.ticketService = ticketService;
+        this.userService = userService;
     }
 
     @GetMapping("/api/tickets")
-    public List<TicketResponse>  getAllTickets(){
+    public Page<TicketResponse> getAllTickets(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
 
-        List<Ticket> ticketList = ticketService.getAllTickets();
+        Page<Ticket> ticketPage;
 
-        return ticketEntityToTicketResponseConverter(ticketList);
+        User user = retrieveCurrentUserFromAuthentication();
+
+        if (user == null) {
+            throw new UsernameNotFoundException("Authenticated user not found");
+        }
+
+        if (user.getRole() == UserRole.ADMIN) {
+            ticketPage = ticketService.getAllPageTickets(page, size);
+        } else {
+            ticketPage = ticketService.getUserPageTickets(page, size);
+        }
+
+        return ticketPage.map(
+                ticket -> ticketEntityToTicketResponseConverter(ticket)
+        );
     }
 
     @GetMapping("/api/tickets/{ticketId}")
@@ -125,4 +150,22 @@ public class TicketController {
         }
         return ticketResponseList;
     }
+
+    private TicketResponse ticketEntityToTicketResponseConverter(Ticket ticket) {
+        return new TicketResponse(
+                ticket.getTicketId(),
+                ticket.getTicketTitle(),
+                ticket.getTicketDescription(),
+                ticket.getTicketStatus()
+        );
+    }
+
+    private User retrieveCurrentUserFromAuthentication(){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if(authentication == null) return null;
+        String email = authentication.getName();
+        if(email == null) return null;
+        return userService.findUserByEmail(email);
+    }
+
 }
